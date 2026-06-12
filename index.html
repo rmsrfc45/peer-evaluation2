@@ -121,6 +121,14 @@
     <div class="card">
       <div id="member-eval-area"></div>
     </div>
+    <div class="section-heading" style="margin-top:2rem;">
+      <span data-i18n="free_comment"></span>
+      <span class="badge" data-i18n="free_comment_badge"></span>
+    </div>
+    <div class="card">
+      <label data-i18n="free_comment_label" style="font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:8px;display:block;"></label>
+      <textarea id="inp-comment" rows="5" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);font-size:14px;font-family:inherit;outline:none;resize:vertical;transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+    </div>
     <button class="btn-primary" onclick="submitEval()" data-i18n="btn_submit"></button>
   </div>
 
@@ -168,7 +176,10 @@ var I18N = {
     done_count: function(n) { return '현재까지 총 ' + n + '명 제출'; },
     alert_score: function(g) { return g + '조 점수를 올바르게 입력해주세요.\n작동가능성 0~3 / 완성도 0~4 / 창의성 0~3'; },
     alert_member: function(name) { return name + ' 점수를 올바르게 입력해주세요. (0~10)'; },
-    alert_no_data: '제출된 응답이 없습니다.'
+    alert_no_data: '제출된 응답이 없습니다.',
+    free_comment: '자유 서술',
+    free_comment_badge: '선택사항',
+    free_comment_label: '교수님 / 조교님께 하고 싶은 말, 팀플레이 고충, 어필 사항 등 자유롭게 작성해주세요.',
   },
   en: {
     semester: '2026 Spring Semester',
@@ -199,7 +210,10 @@ var I18N = {
     done_count: function(n) { return n + ' response(s) collected so far.'; },
     alert_score: function(g) { return 'Please enter valid scores for Team ' + g + '.\nFunctionality 0-3 / Completeness 0-4 / Creativity 0-3'; },
     alert_member: function(name) { return 'Please enter a valid score for ' + name + '. (0-10)'; },
-    alert_no_data: 'No responses yet.'
+    alert_no_data: 'No responses yet.',
+    free_comment: 'Open Comments',
+    free_comment_badge: 'Optional',
+    free_comment_label: 'Feel free to share any message to the professor / TA, difficulties during teamwork, or anything you want to highlight.',
   },
   zh: {
     semester: '2026年春季学期',
@@ -230,7 +244,10 @@ var I18N = {
     done_count: function(n) { return '目前共收到 ' + n + ' 份问卷。'; },
     alert_score: function(g) { return '请正确填写第 ' + g + ' 组的分数。\n可运行性 0~3 / 完成度 0~4 / 创意性 0~3'; },
     alert_member: function(name) { return '请正确填写 ' + name + ' 的分数（0~10）。'; },
-    alert_no_data: '暂无提交记录。'
+    alert_no_data: '暂无提交记录。',
+    free_comment: '自由填写',
+    free_comment_badge: '选填',
+    free_comment_label: '请自由填写您想对教授/助教说的话、团队合作中的困难或想要说明的事项。',
   }
 };
 
@@ -271,6 +288,11 @@ function applyLang() {
   document.querySelectorAll('.lang-btn').forEach(function(b, i) {
     b.classList.toggle('active', ['ko','en','zh'][i] === lang);
   });
+  var ta = document.getElementById('inp-comment');
+  if (ta) {
+    var ph = {'ko':'내용을 자유롭게 입력하세요. (선택사항)', 'en':'Write freely here. (Optional)', 'zh':'请自由填写。（选填）'};
+    ta.placeholder = ph[lang] || '';
+  }
   var box = document.getElementById('confirm-box');
   if (box.style.display !== 'none' && cur.name) {
     var teammates = GROUPS[cur.group].filter(function(_,i){ return i !== cur.memberIdx; }).map(function(m){ return m.name; }).join(', ');
@@ -372,7 +394,7 @@ function buildMemberEval(myGroup, myIdx) {
   });
 }
 
-var SHEET_URL = "https://script.google.com/macros/library/d/167iNnSNY2veu1hDSs0Lm0TNy1vVMWg7LR4ug-X5P9x9YVF746Pc1d7pz/1";
+var SHEET_URL = "https://script.google.com/macros/s/AKfycbyRkrhPTTcin3gb5wB1Al4Spt_zCX09q72ouGB970IkiQOjiw0HNENg4VR85Bo-J8XY/exec";
 
 function submitEval() {
   var name = cur.name, group = cur.group, memberIdx = cur.memberIdx;
@@ -386,10 +408,7 @@ function submitEval() {
     if (isNaN(v1)||v1<0||v1>3||isNaN(v2)||v2<0||v2>4||isNaN(v3)||v3<0||v3>3) {
       alert(tf('alert_score', g)); valid = false; break;
     }
-    row['Team'+g+'_Functionality(3)'] = v1;
-    row['Team'+g+'_Completeness(4)']  = v2;
-    row['Team'+g+'_Creativity(3)']    = v3;
-    row['Team'+g+'_Total(10)']        = v1 + v2 + v3;
+    row[g+'조_총합(10)'] = v1 + v2 + v3;
   }
   if (!valid) return;
   GROUPS[group].forEach(function(m, i) {
@@ -399,6 +418,8 @@ function submitEval() {
     else row['Peer_' + m.name + '(10)'] = v;
   });
   if (!valid) return;
+  var comment = document.getElementById('inp-comment');
+  row['자유서술'] = comment ? comment.value.trim() : '';
   row['SubmittedAt'] = new Date().toLocaleString('ko-KR');
   allResponses.push(row);
 
